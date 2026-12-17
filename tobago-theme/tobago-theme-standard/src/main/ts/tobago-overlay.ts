@@ -39,7 +39,6 @@ export class Overlay extends HTMLElement {
   static initAjaxQueueOverlays(queue: QueueItem[], options: faces.ajax.RequestOptions): void {
     if (options) {
       const requestOptionsRenderIds = new Set<string>(options.render ? options.render.split(" ") : []);
-      const ajaxQueueRenderIds = new Set<string>(queue.flatMap(queueItem => [...queueItem.renderIds]));
 
       const currentOnEvent = options.onevent;
       options.onevent = (data: faces.AjaxEvent) => {
@@ -48,7 +47,7 @@ export class Overlay extends HTMLElement {
         }
 
         if (data.status === "begin") {
-          for (const renderId of ajaxQueueRenderIds) {
+          for (const renderId of Overlay.getAjaxQueueRenderIds(queue)) {
             if (this.overlayWasShown.has(renderId)) {
               Overlay.render(renderId, OverlayType.ajax, 0);
             } else {
@@ -56,9 +55,9 @@ export class Overlay extends HTMLElement {
             }
           }
         } else if (data.status === "complete") {
-          for (const renderId of ajaxQueueRenderIds) {
-            const overlay = document.querySelector("[id='" + renderId + "'] tobago-overlay");
-            if (overlay.classList.contains(Css.SHOW)) {
+          for (const renderId of Overlay.getAjaxQueueRenderIds(queue)) {
+            const overlay = document.getElementById(renderId)?.querySelector(":scope > tobago-overlay");
+            if (overlay?.classList.contains(Css.SHOW)) {
               this.overlayWasShown.add(renderId);
             }
           }
@@ -82,6 +81,16 @@ export class Overlay extends HTMLElement {
         }
       };
     }
+  }
+
+  private static getAjaxQueueRenderIds(queue: QueueItem[]): Set<string> {
+    const renderIds = new Set<string>();
+    for (const queueItem of queue) {
+      for (const renderId of queueItem.renderIds) {
+        renderIds.add(renderId);
+      }
+    }
+    return renderIds;
   }
 
   static render(id: string, type: OverlayType, delay: number = Page
